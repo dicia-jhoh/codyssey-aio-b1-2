@@ -9,7 +9,7 @@
 ![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite&logoColor=white)
 ![Router](https://img.shields.io/badge/React%20Router-7.18%20HashRouter-CA4245?logo=reactrouter&logoColor=white)
 ![Supabase](https://img.shields.io/badge/supabase--js-2.118-3FCF8E?logo=supabase&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-58%20passed-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-60%20passed-6E9F18?logo=vitest&logoColor=white)
 ![Smoke](https://img.shields.io/badge/headless%20smoke-17%20passed-2B7489)
 ![Deploy](https://img.shields.io/badge/GitHub%20Pages-%E2%8F%B3%20%EA%B3%84%EC%A0%95%20%EB%8B%A8%EA%B3%84-lightgrey?logo=github)
 ![Bonus](https://img.shields.io/badge/Bonus-2%2F3-FF385C)
@@ -173,9 +173,9 @@
     👀 마지막에 이렇게 나오면 성공이다.
     ```text
      Test Files  8 passed (8)
-          Tests  58 passed (58)
+          Tests  60 passed (60)
     ```
-    💬 무슨 뜻? 사람이 5~10단계에서 눌러 본 것을 컴퓨터가 58가지 경우로 대신 눌러 봤고 전부 기대대로 동작했다.
+    💬 무슨 뜻? 사람이 5~10단계에서 눌러 본 것을 컴퓨터가 60가지 경우로 대신 눌러 봤고 전부 기대대로 동작했다.
 
 12. **(확인) 설정 없이 배포용 빌드를 하면 멈추는지 본다.** 배포 환경변수를 빠뜨린 채 올리는 사고를 막는 장치다.
     ```bash
@@ -460,6 +460,7 @@ flowchart LR
 
 - 배포 대상: **GitHub Pages**(사용자 결정 — 원문 예시의 Vercel/Netlify 대신). 원문은 「외부에서 접속 가능한 URL」을 요구하므로 Pages URL 로 충족한다.
 - 워크플로 `.github/workflows/pages.yml`: Secret 확인 → `npm ci` → `npm test` → `npm run build` → 번들에 Supabase 주소 포함 확인 → Pages 업로드·배포. 환경변수는 Actions secrets 로만 주입(코드·저장소에 키 없음).
+  Secret 은 필요한 단계(확인·빌드·번들 확인)에만 넘기고, 배포 권한(`pages: write`·`id-token: write`)은 `deploy` 잡에만 준다 — 의존성 설치·테스트 코드가 배포 토큰을 만질 수 없게.
 - 로컬에서 재현해 본 것: Secret 확인 단계의 셸 스크립트를 그대로 떼어 돌려 **누락 → exit 1 / 채움 → exit 0**, 가짜 값으로 `npm run build` 후 `grep` 단계 **통과**, 값 없이 `npm run build` → **빌드 거부**(따라 하기 12단계).
 - 원격 동작(목록/상세 조회 · 등록/수정/삭제)은 ⏳ — [배포 체크리스트](#-배포--github-pages).
 - `.env` 보안: `.gitignore` 에 `.env` · `.env.local` · `.env.*.local` · `.env.production`. 커밋된 `.env.example` 은 자리표시만, `.env.memory` 는 `VITE_DATA_BACKEND=memory` 한 줄(비밀 없음).
@@ -501,7 +502,7 @@ flowchart LR
 - **삭제 확인**: `window.confirm` 대신 화면 안 2단계 버튼 — 브라우저 팝업은 자동 테스트에서 따로 처리해야 하고 모양을 바꿀 수 없어서.
 
 ## 🧪 테스트
-- 단위·컴포넌트 테스트: `npm test` → **8 파일 58개 통과**(Vitest 5 + Testing Library + jsdom).
+- 단위·컴포넌트 테스트: `npm test` → **8 파일 60개 통과**(Vitest 5 + Testing Library + jsdom).
 
 | 파일 | 확인하는 것 |
 |---|---|
@@ -512,7 +513,7 @@ flowchart LR
 | `tests/hooks.test.jsx` | `useItems` 로딩→성공/실패→재시도, `useItemDetail` id 변경·없는 id·늦은 응답 무시 |
 | `tests/BookForm.test.jsx` | 오류 표시 시점, controlled input·미리보기, 별점 규칙, 제출 중 비활성, 실패 표시 |
 | `tests/App.test.jsx` | 메뉴·404·상세 라우트, 로딩/에러/빈 상태, 필터, 등록→수정→삭제, 삭제 실패 |
-| `tests/ocr-regressions.test.jsx` | 코드 리뷰(OCR)가 찾은 6건 재현 — 고치기 전엔 실패, 지금은 통과(아래 표) |
+| `tests/ocr-regressions.test.jsx` | 코드 리뷰(OCR) 1·2차가 찾은 문제 재현 — 고치기 전엔 실패, 지금은 통과(아래 표) |
 
 - headless 브라우저 스모크: `npm run smoke`(`scripts/smoke.mjs`, playwright-core + 이미 설치된 Chrome/Chromium — 브라우저를 따로 내려받지 않는다). memory 모드 **배포용 빌드**를 띄워 17개 확인 + 스크린샷 12장(`docs/screenshots/`).
   먼저 빌드해 서버를 띄우고(터미널 1), 다른 터미널에서 스모크를 돌린다.
@@ -565,7 +566,16 @@ flowchart LR
 | `https://x.supabase.co:abc` 가 설정 검사 통과 | `readConfig` 문제 0건 | 정규식 → `URL` 파서, 경로 붙은 주소도 거부 |
 | `SelectField` 오류가 select 와 연결 안 됨 · 읽기 전용 별점에 접근 가능한 이름 없음 | `aria-invalid` 없음 · `role=img` 없음 | 둘 다 추가 |
 
-반려 5건: ① 서버 오류 원문을 화면에 보임 — 작은 글씨 `detail` 로 일부러 보여 주는 진단 정보(학습용, 비밀값 없음) ② 소개 페이지 「localStorage」 문구 — 저장소 접근이 막힌 드문 브라우저만 해당, 그때도 같은 탭에선 동작 ③ 라우트 경로 상수화 — 7개 라우트 규모에선 과함 ④ supabase-js 받는 동안 빈 화면 — 첫 JS 를 받는 동안과 같은 종류의 순간(56 kB gzip) ⑤ anon 전체 허용 RLS — 원문이 RLS 를 필수로 두지 않았고, [배포 절 경고](#8-배포)와 `schema.sql` 에 의미·대안을 적은 의도된 선택.
+1차 반려 5건: ① 서버 오류 원문을 화면에 보임 — 작은 글씨 `detail` 로 일부러 보여 주는 진단 정보(학습용, 비밀값 없음) ② 소개 페이지 「localStorage」 문구 — 저장소 접근이 막힌 드문 브라우저만 해당, 그때도 같은 탭에선 동작 ③ 라우트 경로 상수화 — 7개 라우트 규모에선 과함 ④ supabase-js 받는 동안 빈 화면 — 첫 JS 를 받는 동안과 같은 종류의 순간(56 kB gzip) ⑤ anon 전체 허용 RLS — 원문이 RLS 를 필수로 두지 않았고, [배포 절 경고](#8-배포)와 `schema.sql` 에 의미·대안을 적은 의도된 선택.
+
+**2차 리뷰**(워크플로·스모크·1차 수정 범위) 지적 7건 중 6건 반영(1건은 다른 지적과 같은 내용, `6878dfb`).
+
+| 지적 | 재현·확인 | 고친 내용 |
+|---|---|---|
+| `useItemDetail` 결과 꼬리표에 저장소가 빠짐 → 저장소가 바뀐 첫 렌더에 옛 저장소 기록이 「성공」 | 저장소를 바꿔 다시 그려 success 렌더 확인 | 꼬리표에 `repository` 추가(2건이 같은 지적) |
+| `https://x.supabase.co?`·`…#` 가 설정 검사 통과 | `readConfig` 문제 0건 | 빈 `?`·`#` 도 거부 |
+| 워크플로 전체에 배포 권한 · 모든 단계에 Secret | YAML 확인 | 권한은 `deploy` 잡에만, Secret 은 필요한 단계에만, 잡 `timeout-minutes` |
+| 딥링크 새 탭의 JS 오류를 스모크가 안 봄 | 코드 확인 | 새 탭에도 `pageerror` 수집 |
 
 ## 📁 파일 구성
 아래는 저장소에 커밋된 파일만 적은 것이다(`node_modules`·`dist`·`.env.local` 은 `.gitignore`).
