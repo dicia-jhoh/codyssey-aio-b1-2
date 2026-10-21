@@ -1,5 +1,6 @@
 // OCR 코드 리뷰 지적을 재현한 테스트 — 고치기 전에는 실패했고, 고친 뒤 통과한다.
 import { act, render, renderHook, screen } from '@testing-library/react';
+import { RepositoryProvider } from '../src/context/RepositoryContext.jsx';
 import { describe, expect, it } from 'vitest';
 import RatingStars from '../src/components/RatingStars.jsx';
 import SelectField from '../src/components/SelectField.jsx';
@@ -88,5 +89,44 @@ describe('OCR #6·#11 — 보조기술용 이름·오류 연결', () => {
   it('읽기 전용 별점은 img 역할 + 이름(「별점 4점」)을 가진다', () => {
     render(<RatingStars value={4} />);
     expect(screen.getByRole('img', { name: '별점 4점' })).toBeInTheDocument();
+  });
+});
+
+// ── 2차 리뷰 ──────────────────────────────────────────────────────────
+describe('OCR 2차 — 끝에 ? · # 만 붙은 URL', () => {
+  it('https://x.supabase.co? 와 https://x.supabase.co# 는 설정 오류', () => {
+    for (const url of ['https://x.supabase.co?', 'https://x.supabase.co#', 'https://x.supabase.co/?']) {
+      expect(readConfig({ VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: 'k' }).problems).toHaveLength(1);
+    }
+  });
+});
+
+describe('OCR 2차 — 저장소가 바뀐 직후 옛 저장소의 기록', () => {
+  it('repository 가 바뀐 첫 렌더부터 loading(옛 저장소 기록을 success 로 내보내지 않음)', async () => {
+    const first = deferredRepository();
+    const second = deferredRepository();
+    const seen = [];
+    function Probe() {
+      const state = useItemDetail('1');
+      seen.push({ status: state.status, title: state.item?.title });
+      return null;
+    }
+    const { rerender } = render(
+      <RepositoryProvider repository={first}>
+        <Probe />
+      </RepositoryProvider>,
+    );
+    await act(async () => first.pending[0].resolve({ ...SEED_BOOKS[0] }));
+    expect(seen.at(-1)).toEqual({ status: 'success', title: '어린 왕자' });
+
+    const before = seen.length;
+    rerender(
+      <RepositoryProvider repository={second}>
+        <Probe />
+      </RepositoryProvider>,
+    );
+    expect(seen.slice(before).every((s) => s.status === 'loading')).toBe(true);
+    await act(async () => second.pending[0].resolve({ ...SEED_BOOKS[0], title: '다른 책' }));
+    expect(seen.at(-1)).toEqual({ status: 'success', title: '다른 책' });
   });
 });

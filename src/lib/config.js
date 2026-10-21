@@ -7,6 +7,8 @@ export const BACKENDS = ['supabase', 'memory'];
 // 정규식 대신 브라우저·Node 공용 URL 파서로 검사한다(포트 `:abc`, 자리표시 `<…>` 같은 값을 걸러 낸다).
 // Supabase 주소는 「프로젝트 루트」여야 한다 — /rest/v1 같은 경로를 붙이면 supabase-js 가 경로를 겹쳐 쓴다.
 function isProjectUrl(text) {
+  // URL 파서는 끝에 붙은 빈 `?`·`#` 를 search·hash 빈 값으로 보므로 글자로 한 번 더 막는다.
+  if (/[?#]/.test(text)) return false;
   let url;
   try {
     url = new URL(text);

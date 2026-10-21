@@ -166,6 +166,7 @@ try {
 
   // 11) 새로고침·딥링크: 주소창에 #/items/1 을 바로 넣어도 열린다(HashRouter)
   const fresh = await browser.newPage();
+  fresh.on('pageerror', (error) => pageErrors.push(`[deep-link] ${error.message}`));
   await fresh.goto(`${BASE}#/items/1`);
   await fresh.locator('h2.card-title', { hasText: '어린 왕자' }).waitFor();
   await fresh.close();
