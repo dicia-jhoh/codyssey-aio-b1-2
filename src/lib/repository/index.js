@@ -1,16 +1,14 @@
 import { SEED_BOOKS } from '../books.js';
 import { createMemoryRepository } from './memoryRepository.js';
-import { createSupabaseRepository } from './supabaseRepository.js';
 
-export { RepositoryError } from './errors.js';
-export { createMemoryRepository, createSupabaseRepository };
 
 // memory 모드에서 「요청 실패」 화면을 일부러 보려면 개발자 도구 콘솔에서:
 //   localStorage.setItem('booklog.simulate', 'error')   → 모든 요청 실패
 //   localStorage.removeItem('booklog.simulate')         → 원래대로
 export const SIMULATE_KEY = 'booklog.simulate';
 
-export function createRepository(config, { storage = null } = {}) {
+// supabase-js(약 200kB)는 supabase 모드일 때만 따로 내려받는다(dynamic import → 별도 파일로 쪼개짐).
+export async function createRepository(config, { storage = null } = {}) {
   if (config.backend === 'memory') {
     return createMemoryRepository({
       seed: SEED_BOOKS,
@@ -19,5 +17,6 @@ export function createRepository(config, { storage = null } = {}) {
       shouldFail: () => storage?.getItem(SIMULATE_KEY) === 'error',
     });
   }
+  const { createSupabaseRepository } = await import('./supabaseRepository.js');
   return createSupabaseRepository({ url: config.supabaseUrl, anonKey: config.supabaseAnonKey });
 }
