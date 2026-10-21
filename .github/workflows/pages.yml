@@ -1,0 +1,68 @@
+# GitHub Pages 배포 — main 에 push 하면 테스트 → 빌드 → 배포.
+# Supabase 값은 저장소 Settings → Secrets and variables → Actions 의 Repository secrets 에서 주입한다.
+# (Settings → Pages → Source 를 「GitHub Actions」로 바꿔야 배포가 된다)
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_DATA_BACKEND: supabase
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 설정 누락 = 배포 기능 일부 불능 = 불합격 → 빌드 전에 멈춘다(vite.config.js 도 한 번 더 막는다)
+      - name: Check deploy secrets
+        run: |
+          missing=0
+          for name in VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Secret 누락::$name 값이 비어 있습니다. Settings → Secrets and variables → Actions 에 등록하세요."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      # 번들에 Supabase 주소가 실제로 들어갔는지 확인(주입 실패를 배포 전에 잡는다)
+      - name: Verify env was baked into bundle
+        run: grep -rqF "$VITE_SUPABASE_URL" dist/assets || { echo "::error::dist 에 VITE_SUPABASE_URL 이 없습니다"; exit 1; }
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
