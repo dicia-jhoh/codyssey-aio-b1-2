@@ -4,6 +4,26 @@
 
 export const BACKENDS = ['supabase', 'memory'];
 
+// 정규식 대신 브라우저·Node 공용 URL 파서로 검사한다(포트 `:abc`, 자리표시 `<…>` 같은 값을 걸러 낸다).
+// Supabase 주소는 「프로젝트 루트」여야 한다 — /rest/v1 같은 경로를 붙이면 supabase-js 가 경로를 겹쳐 쓴다.
+function isProjectUrl(text) {
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return false;
+  }
+  return (
+    (url.protocol === 'https:' || url.protocol === 'http:') &&
+    url.hostname !== '' &&
+    url.pathname === '/' &&
+    !url.search &&
+    !url.hash &&
+    !url.username &&
+    !url.password
+  );
+}
+
 export function readConfig(env = {}) {
   const backend = String(env.VITE_DATA_BACKEND ?? 'supabase').trim().toLowerCase() || 'supabase';
   const supabaseUrl = String(env.VITE_SUPABASE_URL ?? '').trim();
@@ -16,7 +36,7 @@ export function readConfig(env = {}) {
   if (backend === 'supabase') {
     if (!supabaseUrl) {
       problems.push('VITE_SUPABASE_URL 이 비어 있습니다.');
-    } else if (!/^https?:\/\/[^\s/<>]+$/.test(supabaseUrl.replace(/\/+$/, ''))) {
+    } else if (!isProjectUrl(supabaseUrl)) {
       problems.push('VITE_SUPABASE_URL 이 https://xxxx.supabase.co 형태의 주소가 아닙니다.');
     }
     if (!supabaseAnonKey) {

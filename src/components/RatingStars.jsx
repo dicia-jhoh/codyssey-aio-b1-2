@@ -4,7 +4,7 @@ export default function RatingStars({ value, onChange, max = 5, disabled = false
 
   if (!onChange) {
     return (
-      <span className="stars" aria-label={value ? `별점 ${value}점` : '별점 없음'}>
+      <span className="stars" role="img" aria-label={value ? `별점 ${value}점` : '별점 없음'}>
         {stars.map((n) => (
           <span key={n} className={n <= value ? 'star star-on' : 'star'} aria-hidden="true">
             ★

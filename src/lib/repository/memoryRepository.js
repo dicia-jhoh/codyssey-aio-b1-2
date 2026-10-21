@@ -38,13 +38,19 @@ export function createMemoryRepository({
     return seed.map(copy);
   }
 
-  function save() {
-    if (!storage) return;
-    try {
-      storage.setItem(storageKey, JSON.stringify(books));
-    } catch {
-      // 사생활 보호 모드 등에서 저장이 막혀도 이번 탭 안에서는 계속 동작한다.
+  // 저장소에 먼저 쓰고, 성공했을 때만 메모리 값을 바꾼다. 쓰기가 막혔는데(용량 초과·차단) 성공한 척하면
+  // 다음 요청이 저장소를 다시 읽는 순간 방금 만든 기록이 사라져 보인다.
+  function commit(next) {
+    if (storage) {
+      try {
+        storage.setItem(storageKey, JSON.stringify(next));
+      } catch (cause) {
+        throw new RepositoryError('unknown', '이 브라우저 저장 공간(localStorage)에 쓰지 못했습니다. 용량·차단 설정을 확인하세요.', {
+          cause,
+        });
+      }
     }
+    books = next;
   }
 
   async function step(operation) {
@@ -96,8 +102,7 @@ export function createMemoryRepository({
         createdAt: stamp,
         updatedAt: stamp,
       };
-      books = [...books, book];
-      save();
+      commit([...books, book]);
       return copy(book);
     },
 
@@ -108,8 +113,7 @@ export function createMemoryRepository({
       const index = books.findIndex((book) => book.id === key);
       if (index === -1) throw new RepositoryError('not_found', '수정할 기록을 찾을 수 없습니다.');
       const book = { ...books[index], ...value, updatedAt: now().toISOString() };
-      books = books.map((b, i) => (i === index ? book : b));
-      save();
+      commit(books.map((b, i) => (i === index ? book : b)));
       return copy(book);
     },
 
@@ -119,8 +123,7 @@ export function createMemoryRepository({
       if (!books.some((book) => book.id === key)) {
         throw new RepositoryError('not_found', '삭제할 기록을 찾을 수 없습니다.');
       }
-      books = books.filter((book) => book.id !== key);
-      save();
+      commit(books.filter((book) => book.id !== key));
     },
   };
 }

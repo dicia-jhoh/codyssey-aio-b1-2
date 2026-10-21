@@ -14,7 +14,13 @@ export async function createRepository(config, { storage = null } = {}) {
       seed: SEED_BOOKS,
       storage,
       latencyMs: 400, // 로딩 스피너가 눈에 보이도록 원격 요청처럼 조금 늦게 답한다
-      shouldFail: () => storage?.getItem(SIMULATE_KEY) === 'error',
+      shouldFail: () => {
+        try {
+          return storage?.getItem(SIMULATE_KEY) === 'error';
+        } catch {
+          return false; // 저장소 읽기가 막힌 브라우저 — 시뮬레이션 스위치는 꺼진 것으로 본다
+        }
+      },
     });
   }
   const { createSupabaseRepository } = await import('./supabaseRepository.js');
