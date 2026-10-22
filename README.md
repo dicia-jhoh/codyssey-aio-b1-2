@@ -551,7 +551,7 @@ flowchart LR
 
   </details>
 
-- 실행 환경: Linux 7.2(Omarchy), Node.js 26.12, npm 11.20, Chromium(시스템).
+- 실행 환경: Arch Linux(커널 7.2), Node.js 26.12, npm 11.20, Chromium(시스템).
 
 ### 코드 리뷰(OCR)로 고친 것
 > 🧒 다른 눈(자동 코드 리뷰)에게 보여 주고, 지적마다 **직접 재현해 본 뒤 맞는 것만** 고쳤다.
